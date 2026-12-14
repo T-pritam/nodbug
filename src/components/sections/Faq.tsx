@@ -3,16 +3,15 @@
 import { useRef, useState } from "react";
 import { faq } from "@/content/site";
 import { gsap, prefersReducedMotion } from "@/lib/motion";
-import ScanTitle from "../ScanTitle";
 
 export default function Faq() {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="faq" className="fq" aria-labelledby="fq-title">
       <div className="wrap fq-grid">
-        <ScanTitle id="fq-title" className="section-title fq-title">
+        <h2 id="fq-title" className="section-title fq-title">
           Questions.
-        </ScanTitle>
+        </h2>
         <div className="fq-list">
           {faq.map((item, i) => (
             <Item key={item.q} q={item.q} a={item.a} open={open === i} onToggle={() => setOpen(open === i ? null : i)} id={`faq-${i}`} />

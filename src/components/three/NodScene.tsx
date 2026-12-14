@@ -379,8 +379,45 @@ function Driver() {
   return null;
 }
 
+/**
+ * Compile every program up front, hidden objects included, so the tile's first frame
+ * on screen does not stall. compileAsync uses parallel shader compilation where the
+ * browser has it, keeping the main thread free.
+ */
+function Warm({ onReady }: { onReady?: () => void }) {
+  const { gl, scene, camera, invalidate } = useThree();
+  useEffect(() => {
+    let alive = true;
+    const hidden: THREE.Object3D[] = [];
+    scene.traverse((o) => {
+      if (!o.visible) {
+        hidden.push(o);
+        o.visible = true;
+      }
+    });
+    const done = gl.compileAsync(scene, camera);
+    hidden.forEach((o) => (o.visible = false));
+    done
+      .catch(() => {})
+      .then(() => {
+        if (!alive) return;
+        // one off-screen draw with everything shown uploads textures and buffers now,
+        // while the canvas is still transparent, instead of on the entrance's first frame
+        hidden.forEach((o) => (o.visible = true));
+        gl.render(scene, camera);
+        hidden.forEach((o) => (o.visible = false));
+        invalidate();
+        requestAnimationFrame(() => requestAnimationFrame(() => alive && onReady?.()));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [gl, scene, camera, invalidate, onReady]);
+  return null;
+}
+
 export default function NodScene({ onReady }: { onReady?: () => void }) {
-  const [dpr, setDpr] = useState(1.5);
+  const [dpr, setDpr] = useState(() => Math.min(1.5, window.devicePixelRatio || 1));
   return (
     <Canvas
       className="nod-canvas"
@@ -392,7 +429,6 @@ export default function NodScene({ onReady }: { onReady?: () => void }) {
         gl.toneMapping = THREE.NeutralToneMapping;
         gl.toneMappingExposure = 1.05;
         camera.lookAt(0, 0, 0);
-        requestAnimationFrame(() => onReady?.());
       }}
       aria-hidden
     >
@@ -405,6 +441,7 @@ export default function NodScene({ onReady }: { onReady?: () => void }) {
         onFallback={() => setDpr(1)}
       />
       <Driver />
+      <Warm onReady={onReady} />
       <ambientLight intensity={0.25} />
       {/* key light, upper left */}
       <directionalLight position={[-5, 6, 7]} intensity={2.4} color="#ffffff" />

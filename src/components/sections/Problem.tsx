@@ -272,6 +272,7 @@ const css = `
   .frag-phone { left: 6%; bottom: 4%; width: 34vw; }
   .frag-phone .fp-phone { height: 160px; }
   .frag-key { right: 4%; bottom: 6%; }
+  .frag-key .frag-card { font-size: clamp(0.6rem, 2.6vw, 0.72rem); line-height: 1.8; overflow: hidden; }
   .fl-404 { font-size: 2.2rem; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -15,12 +15,10 @@ export default function Audiences() {
       const cards = gsap.utils.toArray<HTMLElement>(".au-card", root.current);
       cards.forEach((card, i) => {
         if (i === cards.length - 1) return;
-        gsap.to(card.querySelector(".au-inner"), {
-          scale: 0.92,
-          opacity: 0.35,
-          ease: "none",
-          scrollTrigger: { trigger: cards[i + 1], start: "top bottom", end: "top 20%", scrub: true },
-        });
+        // the card behind recedes and darkens, but stays solid so nothing shows through
+        const st = { trigger: cards[i + 1], start: "top bottom", end: "top 20%", scrub: true };
+        gsap.to(card.querySelector(".au-inner"), { scale: 0.92, ease: "none", scrollTrigger: st });
+        gsap.to(card.querySelector(".au-shade"), { opacity: 0.6, ease: "none", scrollTrigger: { ...st } });
       });
     },
     { scope: root },
@@ -47,6 +45,7 @@ export default function Audiences() {
                 <p className="au-gets">
                   <span>Starts with</span> {a.gets}
                 </p>
+                <span className="au-shade" aria-hidden />
               </div>
             </article>
           ))}
@@ -64,6 +63,7 @@ const css = `
 .au-card { position: sticky; height: 66vh; min-height: 420px; }
 .au-inner { position: relative; height: 100%; border-radius: var(--nb-radius-panel); border: 1px solid var(--nb-border-dark); background: var(--nb-surface-1);
   padding: clamp(28px, 5vw, 72px); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; transform-origin: 50% 0%; }
+.au-shade { position: absolute; inset: -1px; border-radius: inherit; background: var(--nb-ink); opacity: 0; pointer-events: none; }
 .au-inner[data-i="1"] { background: var(--nb-surface-2); }
 .au-inner[data-i="2"] { background: var(--nb-lilac); color: var(--nb-ink); }
 .au-glyph { position: absolute; top: clamp(28px, 5vw, 64px); right: clamp(28px, 5vw, 64px); width: 140px; height: 140px; }

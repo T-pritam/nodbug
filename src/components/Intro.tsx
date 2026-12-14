@@ -32,7 +32,7 @@ export default function Intro() {
   const [gone, setGone] = useState(false);
 
   useGSAP(
-    () => {
+    (_ctx, contextSafe) => {
       if (prefersReducedMotion()) {
         setGone(true);
         showHeaderLogo();
@@ -41,6 +41,16 @@ export default function Intro() {
       }
       window.scrollTo(0, 0);
       lockScroll(true);
+
+      let flown = false;
+      let tl: gsap.core.Timeline | null = null;
+      // Start once the Sora wordmark has loaded, so nothing reflows mid-animation (cap the wait)
+      const start = contextSafe!(() => {
+        if (!flown) run();
+      });
+      Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 800))]).then(() =>
+        requestAnimationFrame(start),
+      );
 
       const el = root.current!;
       const svg = icon.current!;
@@ -53,53 +63,91 @@ export default function Intro() {
       const letters = el.querySelectorAll(".intro-letter");
       const vh = window.innerHeight;
 
-      // Start with the tile centred alone: shift the lockup by half the wordmark's width
-      const shift = (word.offsetWidth + parseFloat(getComputedStyle(lk).columnGap || "0")) / 2;
-      gsap.set(lk, { x: shift });
-      gsap.set(letters, { yPercent: 110, visibility: "visible" });
+      function run() {
+        // Start with the tile centred alone: shift the lockup by half the wordmark's width
+        const shift = (word.offsetWidth + parseFloat(getComputedStyle(lk).columnGap || "0")) / 2;
+        gsap.set(lk, { x: shift });
+        gsap.set(letters, { yPercent: 110, visibility: "visible" });
 
-      // Where the scan line crosses the tile
-      const r = svg.getBoundingClientRect();
-      const SWEEP = 0.8;
-      const tTop = (r.top / vh) * SWEEP;
-      const tBot = (r.bottom / vh) * SWEEP;
+        // Where the scan line crosses the tile
+        const r = svg.getBoundingClientRect();
+        const SWEEP = 0.8;
+        const tTop = (r.top / vh) * SWEEP;
+        const tBot = (r.bottom / vh) * SWEEP;
 
-      const tl = gsap.timeline({ delay: 0.15 });
-      tl.set(scan, { autoAlpha: 1, y: 0 })
-        .to(scan, { y: vh, duration: SWEEP, ease: "none" }, 0)
-        .fromTo(
-          svg,
-          { clipPath: "inset(0% 0% 100% 0%)" },
-          { clipPath: "inset(0% 0% 0% 0%)", duration: tBot - tTop, ease: "none" },
-          tTop,
-        )
-        .to(scan, { autoAlpha: 0, duration: 0.15 }, SWEEP - 0.1)
-        // the N draws on in one stroke, A through B and C to E
-        .to(n, { strokeDashoffset: 0, duration: 0.6, ease: "cubic-bezier(0.65,0,0.35,1)" }, tBot + 0.05)
-        // the cut opens, centred on the cut
-        .to(cut, { attr: { width: 7, x: -3.5 }, duration: 0.12, ease: "power2.out" })
-        .addLabel("nod")
-        .to(svg, { rotationX: 8, duration: 0.245, ease: "power2.out", transformPerspective: 800, transformOrigin: "50% 85%" }, "nod")
-        .to(svg, { rotationX: -2, duration: 0.245, ease: "power2.inOut" })
-        .to(svg, { rotationX: 0, duration: 0.21, ease: "power2.out" })
-        .fromTo(el.querySelector(".intro-seam"), { scaleX: 0, autoAlpha: 0 }, { scaleX: 1, autoAlpha: 0.6, duration: 0.6, ease: "expo.out" }, "nod")
-        // the wordmark rises beside the tile and the lockup forms
-        .to(lk, { x: 0, duration: 0.8, ease: "expo.inOut" }, "nod+=0.3")
-        .fromTo(letters, { yPercent: 110 }, { yPercent: 0, duration: 0.7, ease: "expo.out", stagger: 0.035 }, "nod+=0.55")
-        .addLabel("fly", "+=0.25");
+        tl = gsap.timeline({ delay: 0.05 });
+        tl.set(scan, { autoAlpha: 1, y: 0 })
+          .to(scan, { y: vh, duration: SWEEP, ease: "none" }, 0)
+          .fromTo(
+            svg,
+            { clipPath: "inset(0% 0% 100% 0%)" },
+            {
+              clipPath: "inset(0% 0% 0% 0%)",
+              duration: tBot - tTop,
+              ease: "none",
+            },
+            tTop,
+          )
+          .to(scan, { autoAlpha: 0, duration: 0.15 }, SWEEP - 0.1)
+          // the N draws on in one stroke, A through B and C to E
+          .to(
+            n,
+            {
+              strokeDashoffset: 0,
+              duration: 0.6,
+              ease: "cubic-bezier(0.65,0,0.35,1)",
+            },
+            tBot + 0.05,
+          )
+          // the cut opens, centred on the cut
+          .to(cut, {
+            attr: { width: 7, x: -3.5 },
+            duration: 0.12,
+            ease: "power2.out",
+          })
+          .addLabel("nod")
+          .to(
+            svg,
+            {
+              rotationX: 8,
+              duration: 0.245,
+              ease: "power2.out",
+              transformPerspective: 800,
+              transformOrigin: "50% 85%",
+            },
+            "nod",
+          )
+          .to(svg, { rotationX: -2, duration: 0.245, ease: "power2.inOut" })
+          .to(svg, { rotationX: 0, duration: 0.21, ease: "power2.out" })
+          .fromTo(
+            el.querySelector(".intro-seam"),
+            { scaleX: 0, autoAlpha: 0 },
+            { scaleX: 1, autoAlpha: 0.6, duration: 0.6, ease: "expo.out" },
+            "nod",
+          )
+          // the wordmark rises beside the tile and the lockup forms
+          .to(lk, { x: 0, duration: 0.8, ease: "expo.inOut" }, "nod+=0.3")
+          .fromTo(
+            letters,
+            { yPercent: 110 },
+            { yPercent: 0, duration: 0.7, ease: "expo.out", stagger: 0.035 },
+            "nod+=0.55",
+          )
+          .addLabel("fly", "+=0.3");
 
-      tl.add(() => fly(), "fly");
+        tl.add(() => fly(), "fly");
+      }
 
-      let flown = false;
-      function fly() {
+      const fly = contextSafe!(() => {
         if (flown) return;
         flown = true;
-        tl.kill();
+        tl?.kill();
         // make sure every earlier step is at its end state
         gsap.set(n, { strokeDashoffset: 0 });
         gsap.set(cut, { attr: { width: 7, x: -3.5 } });
-        gsap.set(svg, { clipPath: "inset(0% 0% 0% 0%)", rotationX: 0 });
-        gsap.set(letters, { yPercent: 0 });
+        // drop the clip so the flight is a pure transform the compositor can run
+        gsap.set(svg, { clipPath: "none", rotationX: 0 });
+        gsap.set(letters, { yPercent: 0, visibility: "visible" });
         gsap.set(scan, { autoAlpha: 0 });
 
         const target = document.querySelector<HTMLElement>("[data-header-icon]");
@@ -116,8 +164,9 @@ export default function Intro() {
             y: to.top - from.top,
             scale: s,
             transformOrigin: "0% 0%",
-            duration: 1,
+            duration: 1.1,
             ease: "expo.inOut",
+            force3D: true,
             onComplete: () => {
               showHeaderLogo();
               setGone(true);
@@ -125,22 +174,33 @@ export default function Intro() {
           });
         }
 
-        // the dark wipes upward behind a rising scan line
-        gsap.set(scan, { y: vh, autoAlpha: 1 });
-        gsap.to(scan, { y: 0, duration: 1, ease: "expo.inOut" });
-        gsap.to(scan, { autoAlpha: 0, duration: 0.2, delay: 0.85 });
-        gsap.fromTo(bg, { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 100% 0%)", duration: 1, ease: "expo.inOut" });
+        // the dark lifts away upward, its edge marked by the scan line; transforms only
+        const h = window.innerHeight;
+        gsap.set(scan, { y: h, autoAlpha: 1 });
+        gsap.to(scan, {
+          y: 0,
+          duration: 1.1,
+          ease: "expo.inOut",
+          force3D: true,
+        });
+        gsap.to(scan, { autoAlpha: 0, duration: 0.25, delay: 0.9 });
+        gsap.to(bg, {
+          yPercent: -100,
+          duration: 1.1,
+          ease: "expo.inOut",
+          force3D: true,
+        });
 
-        gsap.delayedCall(0.35, () => {
+        gsap.delayedCall(0.4, () => {
           lockScroll(false);
           finish();
         });
         if (!target)
-          gsap.delayedCall(1, () => {
+          gsap.delayedCall(1.1, () => {
             showHeaderLogo();
             setGone(true);
           });
-      }
+      });
 
       const skip = () => fly();
       window.addEventListener("pointerdown", skip, { once: true });
@@ -173,7 +233,7 @@ export default function Intro() {
       <span className="intro-scan" />
       <style>{`
         .intro { --s: 112px; position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; pointer-events: none; }
-        .intro-bg { position: absolute; inset: 0; background: var(--nb-ink); }
+        .intro-bg { position: absolute; inset: 0; background: var(--nb-ink); will-change: transform; }
         .intro-lockup { position: relative; display: flex; align-items: center; column-gap: calc(var(--s) * 0.2); will-change: transform; }
         .intro-lockup svg { width: var(--s); height: var(--s); clip-path: inset(0% 0% 100% 0%); will-change: transform; overflow: visible; }
         .intro-word { display: flex; font-family: var(--nb-font-display); font-weight: 700; font-size: calc(var(--s) * 0.74); letter-spacing: -0.025em; line-height: 1; color: #fff; transform: translateY(-0.04em); }

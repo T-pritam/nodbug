@@ -200,7 +200,8 @@ const css = `
 .sr-demo { font-size: 0.78rem; font-weight: 600; padding: 4px 10px; border-radius: 8px; background: var(--nb-lilac); color: var(--nb-ink); }
 .sr-app { font-size: 0.8rem; color: var(--nb-text-2); }
 .sr-state { margin-left: auto; }
-.sr-body { display: grid; grid-template-columns: 260px 1fr; min-height: 560px; }
+.sr-body { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 560px; }
+.sr-body > *, .sr-row > * { min-width: 0; }
 .sr-side { padding: 24px 18px; border-right: 1px solid var(--nb-border-dark); }
 .sr-count { font-size: 0.9rem; color: var(--nb-text-2); padding: 0 8px 16px; }
 .sr-count strong { display: block; font-family: var(--nb-font-display); font-size: 3rem; line-height: 1; letter-spacing: -0.04em; color: var(--nb-text); margin-bottom: 6px; }
@@ -233,12 +234,17 @@ const css = `
 .sr-fix { margin-top: 14px; border-radius: 14px; background: var(--nb-ink); border: 1px solid var(--nb-border-dark); padding: 12px 14px 14px; }
 .sr-fix-top { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; font-weight: 600; color: var(--nb-text-2); }
 .sr-id { font-weight: 400; color: var(--nb-text-hint); font-size: 0.75rem; }
-.sr-copy { margin-left: auto; --h: 36px; padding: 0 12px; font-size: 0.8rem; gap: 6px; }
-.sr-fix p { margin-top: 10px; font-size: 0.82rem; line-height: 1.65; color: var(--nb-lilac-200); }
+.sr-copy { margin-left: auto; --h: 40px; padding: 0 12px; font-size: 0.8rem; gap: 6px; }
+.sr-fix p { margin-top: 10px; font-size: 0.82rem; line-height: 1.65; color: var(--nb-lilac-200); white-space: pre-wrap; overflow-wrap: anywhere; }
 .sr-cta { margin-top: 40px; display: flex; justify-content: center; }
 
 @media (max-width: 900px) {
-  .sr-body { grid-template-columns: 1fr; }
+  .sr-body { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .sr-bar { padding: 12px 14px; }
+  .sr-list { padding: 6px; }
+  .sr-row { padding: 12px 10px; }
+  .sr-title { font-size: 0.95rem; }
+  .sr-fix p { font-size: 0.78rem; }
   .sr-side { border-right: 0; border-bottom: 1px solid var(--nb-border-dark); padding: 16px; }
   .sr-count { display: none; }
   .sr-filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }

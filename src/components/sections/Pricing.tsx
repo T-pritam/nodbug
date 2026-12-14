@@ -1,58 +1,22 @@
 "use client";
 
-import { useRef } from "react";
 import { pricing } from "@/content/site";
-import { gsap, useGSAP, prefersReducedMotion } from "@/lib/motion";
-import ScanTitle from "../ScanTitle";
 
-const num = (p: string) => Number(p.replace(/[^0-9.]/g, "")) || 0;
-
-/** One ruled sheet, not a row of boxes: three columns split by seams, the audit beneath. */
+/** One ruled sheet, not a row of boxes: three columns split by seams, the audit beneath. Static by design. */
 export default function Pricing() {
-  const root = useRef<HTMLElement>(null);
-  useGSAP(
-    () => {
-      if (prefersReducedMotion()) return;
-      const tl = gsap.timeline({ scrollTrigger: { trigger: ".pc-sheet", start: "top 78%", once: true } });
-      // the sheet opens top to bottom, then the prices count up
-      tl.from(".pc-sheet", { clipPath: "inset(0% 0% 100% 0%)", duration: 0.9, ease: "power3.inOut" }).from(
-        ".pc-col > *",
-        { autoAlpha: 0, y: 14, stagger: 0.03, duration: 0.5, ease: "power3.out" },
-        0.45,
-      );
-      gsap.utils.toArray<HTMLElement>("[data-price]", root.current).forEach((el) => {
-        const end = Number(el.dataset.price);
-        const o = { v: 0 };
-        tl.to(
-          o,
-          {
-            v: end,
-            duration: 1.1,
-            ease: "power3.out",
-            onUpdate: () => {
-              el.textContent = `$${Math.round(o.v)}`;
-            },
-          },
-          0.5,
-        );
-      });
-    },
-    { scope: root },
-  );
-
   return (
-    <section ref={root} id="pricing" className="pc" aria-labelledby="pc-title">
+    <section id="pricing" className="pc" aria-labelledby="pc-title">
       <div className="wrap">
-        <ScanTitle id="pc-title" className="section-title pc-title">
+        <h2 id="pc-title" className="section-title pc-title">
           {pricing.headline}
-        </ScanTitle>
+        </h2>
         <div className="pc-sheet">
           <div className="pc-cols">
             {pricing.plans.map((p) => (
               <article key={p.name} className="pc-col" data-featured={!!p.featured}>
                 <h3>{p.name}</h3>
                 <p className="pc-price">
-                  <strong data-price={num(p.price)}>{p.price}</strong>
+                  <strong>{p.price}</strong>
                   {p.per && <span>{p.per}</span>}
                 </p>
                 <p className="pc-line">{p.line}</p>
@@ -68,7 +32,7 @@ export default function Pricing() {
               <p>{pricing.audit.line}</p>
             </div>
             <p className="pc-price">
-              <strong data-price={num(pricing.audit.price)}>{pricing.audit.price}</strong>
+              <strong>{pricing.audit.price}</strong>
               <span>{pricing.audit.per}</span>
             </p>
           </div>
@@ -104,7 +68,7 @@ const css = `
 .pc-audit p { color: var(--nb-text-2); margin-top: 6px; max-width: 60ch; }
 .pc-audit .pc-price { flex: none; margin: 0; color: var(--nb-text); }
 .pc-deep { margin-top: 36px; text-align: center; color: var(--nb-text-2); }
-.pc-deep a { color: var(--nb-text); font-weight: 600; text-decoration: underline; text-decoration-color: var(--nb-lilac-600); text-underline-offset: 4px; }
+.pc-deep a { display: inline-flex; align-items: center; min-height: 44px; color: var(--nb-text); font-weight: 600; text-decoration: underline; text-decoration-color: var(--nb-lilac-600); text-underline-offset: 4px; }
 .pc-note { margin-top: 10px; text-align: center; font-size: 0.8rem; color: var(--nb-text-hint); }
 @media (max-width: 900px) {
   .pc-cols { grid-template-columns: 1fr; }

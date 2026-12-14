@@ -59,24 +59,25 @@ const ANCHORS: Anchor[] = [
   {
     at: sticky("#problem", 0.2),
     desktop: { x: 0, y: -0.31, scale: 0.36, rx: 0.28, ry: 0.4, rz: -0.04 },
-    mobile: { x: 0, y: -0.12, scale: 0.42, rx: 0.3, ry: 0.4, rz: -0.06 },
+    mobile: { x: 0, y: -0.12, scale: 0.42, rx: 0.3, ry: 0.4, rz: -0.06, opacity: 1 },
   },
   // Phase B: the headline has docked to the top; the tile takes the centre, fragments around it
   {
     at: sticky("#problem", 0.4),
     desktop: { x: 0, y: -0.07, scale: 0.6, rx: 0.2, ry: 0.15, rz: 0 },
-    mobile: { x: 0, y: -0.12, scale: 0.44, rx: 0.2, ry: 0.1, rz: 0 },
+    // phones have no room beside the cards: the tile steps back and lets them speak
+    mobile: { x: 0, y: -0.2, scale: 0.3, rx: 0.2, ry: 0.1, rz: 0, opacity: 0 },
   },
   {
     at: sticky("#problem", 1),
     desktop: { x: 0, y: -0.07, scale: 0.64, rx: 0.16, ry: -0.4, rz: 0.05 },
-    mobile: { x: 0, y: -0.12, scale: 0.46, rx: 0.18, ry: -0.35, rz: 0.06 },
+    mobile: { x: 0, y: 0.27, scale: 0.4, rx: 0.18, ry: -0.35, rz: 0.06, opacity: 0 },
   },
   // Scene 3, how it works: one timeline across four steps
   {
     at: sticky("#how", 0),
     desktop: { x: -0.235, y: 0, scale: 0.98, rx: 0.08, ry: 0.32, rz: 0, scan: 0 },
-    mobile: { x: 0, y: 0.27, scale: 0.6, rx: 0.08, ry: 0.32, scan: 0 },
+    mobile: { x: 0, y: 0.27, scale: 0.6, rx: 0.08, ry: 0.32, scan: 0, opacity: 1 },
   },
   {
     at: sticky("#how", 0.25),
@@ -111,23 +112,6 @@ const ANCHORS: Anchor[] = [
     },
     desktop: { x: -0.36, y: 0.42, scale: 0.4, rx: 0.5, ry: 0.6, scan: 1, opacity: 0 },
     mobile: { x: 0, y: 0.5, scale: 0.3, scan: 1, opacity: 0 },
-  },
-  // Scene 7, close: the tile returns small beside the final input
-  {
-    at: () => {
-      const t = top("#final");
-      return t === null ? null : t - vh() * 0.7;
-    },
-    desktop: { x: 0.3, y: -0.3, scale: 0.3, rx: 0.4, ry: -1, scan: 1, opacity: 0 },
-    mobile: { x: 0, y: 0.05, scale: 0.3, scan: 1, opacity: 0 },
-  },
-  {
-    at: () => {
-      const t = top("#final");
-      return t === null ? null : t - vh() * 0.05;
-    },
-    desktop: { x: 0.27, y: 0.02, scale: 0.72, rx: 0.12, ry: -0.4, scan: 1, glow: 0.4, opacity: 1 },
-    mobile: { x: 0, y: 0.26, scale: 0.5, rx: 0.12, ry: -0.3, scan: 1, glow: 0.4, opacity: 1 },
   },
 ];
 

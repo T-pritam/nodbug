@@ -5,6 +5,7 @@ import { hero, site } from "@/content/site";
 import WaitlistForm from "../WaitlistForm";
 import LayeredNod from "../LayeredNod";
 import { INTRO_EVENT } from "../Intro";
+import { STAGE_EVENT } from "../Stage";
 import { gsap, SplitText, useGSAP, prefersReducedMotion } from "@/lib/motion";
 import { rig, nodKeyframes } from "@/lib/rig";
 
@@ -26,11 +27,12 @@ export default function Hero() {
         const split = SplitText.create(h1, { type: "lines,words", mask: "lines", linesClass: "line-mask" });
         gsap.set(h1, { autoAlpha: 1 });
         const tl = gsap.timeline();
-        tl.from(split.words, { yPercent: 110, duration: 1.1, ease: "expo.out", stagger: 0.045 })
-          .fromTo(rest, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "expo.out", stagger: 0.08 }, 0.35)
-          // the tile floats in and settles, then nods once
-          .to(rig, { enter: 1, duration: 1.6, ease: "expo.out" }, 0)
-          .to(rig, { keyframes: nodKeyframes(0.16) }, 1.05);
+        tl.from(split.words, { yPercent: 110, duration: 1.1, ease: "expo.out", stagger: 0.045 }).fromTo(
+          rest,
+          { autoAlpha: 0, y: 18 },
+          { autoAlpha: 1, y: 0, duration: 0.9, ease: "expo.out", stagger: 0.08 },
+          0.35,
+        );
 
         // Content drifts up and out as the hero scrolls away
         gsap.to(root.current!.querySelector(".hero-copy"), {
@@ -41,9 +43,23 @@ export default function Hero() {
         });
       };
 
+      // the 3D tile arrives on its own beat, once its scene is compiled and ready
+      const enter = () => {
+        if (reduced) return;
+        gsap
+          .timeline()
+          .fromTo(rig, { enter: 0 }, { enter: 1, duration: 1.8, ease: "expo.out" })
+          .to(rig, { keyframes: nodKeyframes(0.16) }, 1.1);
+      };
+
       if (document.documentElement.dataset.intro === "done") play();
       else window.addEventListener(INTRO_EVENT, play, { once: true });
-      return () => window.removeEventListener(INTRO_EVENT, play);
+      if (document.documentElement.dataset.stageReady === "1") enter();
+      else window.addEventListener(STAGE_EVENT, enter, { once: true });
+      return () => {
+        window.removeEventListener(INTRO_EVENT, play);
+        window.removeEventListener(STAGE_EVENT, enter);
+      };
     },
     { scope: root },
   );
@@ -82,7 +98,7 @@ export default function Hero() {
         .hero-form { margin-top: 40px; }
         .hero-builders { margin-top: 36px; font-size: var(--nb-fs-small); color: var(--nb-text-hint); }
         .hero-poster { position: absolute; z-index: 1; top: 50%; left: 77%; translate: -50% -50%; transition: opacity 700ms var(--nb-ease-slow); }
-        html[data-stage-ready="1"] .hero-poster { opacity: 0; pointer-events: none; }
+        html[data-stage="webgl"] .hero-poster { display: none; }
         .hero-scroll { position: absolute; left: 50%; bottom: 28px; translate: -50% 0; width: 44px; height: 44px; display: grid; place-items: center; z-index: 2; }
         .hero-scroll span { width: 1px; height: 36px; background: linear-gradient(var(--nb-lilac-300), transparent); }
         @media (max-width: 1023px) {
