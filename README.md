@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# nodbug.com: marketing site (v1)
 
-## Getting Started
-
-First, run the development server:
+Next.js 16 (App Router, TypeScript), Three.js through @react-three/fiber, GSAP ScrollTrigger and SplitText, Lenis.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Where things live
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| What | File |
+| --- | --- |
+| All copy, prices, FAQ, demo report | `src/content/site.ts` |
+| Waitlist vs live preview switch | `site.previewLive` in `src/content/site.ts` |
+| Brand tokens (colour, type, radius, motion) | `src/app/globals.css` |
+| Logo geometry (construction numbers) | `src/lib/nod.ts`, `src/components/Logo.tsx` |
+| Logo intro animation (draw, cut, nod, fly to header) | `src/components/Intro.tsx` |
+| The 3D Nod tile (one fixed canvas) | `src/components/three/NodScene.tsx` |
+| The tile's path through the page (poses per section) | `src/lib/choreo.ts` |
+| Low-power / reduced-motion fallback (CSS layered N) | `src/components/LayeredNod.tsx` |
+| Waitlist endpoint (stub, stores nothing yet) | `src/app/api/waitlist/route.ts` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Open items before launch
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Replace the logo built from construction numbers with the official logo pack SVGs.
+- Replace the demo report in `site.ts` with the real sample report from the demo app.
+- Wire `/api/waitlist` to the product API (Postgres). It validates and rate-limits but stores nothing.
+- `hello@nodbug.com` in Pricing is a placeholder contact.
+- Pages not built yet: /how-it-works, /pricing, /sample, /badge, /faq, /contact, legal, 404.
+- Lawyer review of all badge wording.
