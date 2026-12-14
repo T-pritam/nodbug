@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { Unlink, EyeOff, Hourglass, Smartphone, ChevronDown, Copy, Check, ListChecks } from "lucide-react";
 import { demoReport, type Group, type Finding } from "@/content/site";
 import { gsap, useGSAP, prefersReducedMotion } from "@/lib/motion";
+import ScanTitle from "../ScanTitle";
 
 const GROUPS: { key: Group; Icon: typeof Unlink }[] = [
   { key: "Broken", Icon: Unlink },
@@ -39,14 +40,28 @@ export default function SampleReport() {
           scrollTrigger: { trigger: ".sr-window", start: "top bottom", end: "top 18%", scrub: 0.6 },
         },
       );
-      gsap.from(".sr-head > *", {
-        y: 30,
+      gsap.from(".sr-head .section-sub", {
         autoAlpha: 0,
-        stagger: 0.08,
-        duration: 1,
-        ease: "expo.out",
-        scrollTrigger: { trigger: ".sr-head", start: "top 80%" },
+        duration: 0.8,
+        delay: 0.5,
+        scrollTrigger: { trigger: ".sr-head", start: "top 82%", once: true },
       });
+      // the report fills in the way a scan finishes: count up, then rows arrive in order
+      const count = { n: 0 };
+      const countEl = document.querySelector<HTMLElement>(".sr-count strong");
+      gsap
+        .timeline({ scrollTrigger: { trigger: ".sr-window", start: "top 55%", once: true } })
+        .to(count, {
+          n: demoReport.findings.length,
+          duration: 1.1,
+          ease: "power2.out",
+          snap: { n: 1 },
+          onUpdate: () => {
+            if (countEl) countEl.textContent = String(count.n);
+          },
+        })
+        .from(".sr-item", { autoAlpha: 0, x: -16, stagger: 0.045, duration: 0.5, ease: "power3.out" }, 0.1)
+        .from(".sr-filter", { autoAlpha: 0, stagger: 0.05, duration: 0.4 }, 0.1);
     },
     { scope: root },
   );
@@ -55,9 +70,9 @@ export default function SampleReport() {
     <section ref={root} id="sample" className="sr" aria-labelledby="sr-title">
       <div className="wrap">
         <div className="sr-head">
-          <h2 id="sr-title" className="section-title">
+          <ScanTitle id="sr-title" className="section-title">
             See a real report.
-          </h2>
+          </ScanTitle>
           <p className="section-sub">Our own demo app, broken on purpose. Open a problem, copy its fix.</p>
         </div>
 

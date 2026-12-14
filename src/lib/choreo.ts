@@ -47,19 +47,30 @@ const ANCHORS: Anchor[] = [
   // Scene 1, hero: floats beside the headline
   {
     at: () => 0,
-    desktop: { x: 0.27, y: 0.01, scale: 0.94, rx: 0.12, ry: -0.42 },
+    desktop: { x: 0.28, y: 0.01, scale: 0.92, rx: 0.12, ry: -0.42 },
     mobile: { x: 0, y: 0.25, scale: 0.78, rx: 0.12, ry: -0.3 },
   },
-  // Scene 2, the problem: centre stage, fragments drift around it
+  // Scene 2, the problem. Phase A: the tile waits below the headline so the words stay clear.
   {
     at: sticky("#problem", 0),
-    desktop: { x: 0, y: -0.02, scale: 0.66, rx: 0.3, ry: 0.55, rz: -0.08 },
-    mobile: { x: 0, y: -0.1, scale: 0.42, rx: 0.3, ry: 0.5, rz: -0.08 },
+    desktop: { x: 0, y: -0.31, scale: 0.34, rx: 0.32, ry: 0.6, rz: -0.06 },
+    mobile: { x: 0, y: -0.12, scale: 0.4, rx: 0.3, ry: 0.5, rz: -0.08 },
+  },
+  {
+    at: sticky("#problem", 0.2),
+    desktop: { x: 0, y: -0.31, scale: 0.36, rx: 0.28, ry: 0.4, rz: -0.04 },
+    mobile: { x: 0, y: -0.12, scale: 0.42, rx: 0.3, ry: 0.4, rz: -0.06 },
+  },
+  // Phase B: the headline has docked to the top; the tile takes the centre, fragments around it
+  {
+    at: sticky("#problem", 0.4),
+    desktop: { x: 0, y: -0.07, scale: 0.6, rx: 0.2, ry: 0.15, rz: 0 },
+    mobile: { x: 0, y: -0.12, scale: 0.44, rx: 0.2, ry: 0.1, rz: 0 },
   },
   {
     at: sticky("#problem", 1),
-    desktop: { x: 0, y: -0.02, scale: 0.72, rx: 0.18, ry: -0.35, rz: 0.06 },
-    mobile: { x: 0, y: -0.1, scale: 0.46, rx: 0.18, ry: -0.35, rz: 0.06 },
+    desktop: { x: 0, y: -0.07, scale: 0.64, rx: 0.16, ry: -0.4, rz: 0.05 },
+    mobile: { x: 0, y: -0.12, scale: 0.46, rx: 0.18, ry: -0.35, rz: 0.06 },
   },
   // Scene 3, how it works: one timeline across four steps
   {
@@ -124,27 +135,23 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 const KEYS: (keyof Pose)[] = ["x", "y", "scale", "rx", "ry", "rz", "glow", "scan", "opacity"];
 
 export function startChoreo() {
-  let positions: (number | null)[] = [];
-  let poses: Pose[] = [];
+  let list: { pos: number; pose: Pose }[] = [];
+  const current = { ...BASE };
 
   const measure = () => {
     const mobile = !window.matchMedia("(min-width: 1024px)").matches;
-    positions = ANCHORS.map((a) => a.at());
     // Inherit unspecified values from the previous anchor so poses chain cleanly
     let prev = BASE;
-    poses = ANCHORS.map((a) => {
-      const p = { ...prev, ...(mobile && a.mobile ? a.mobile : a.desktop) } as Pose;
-      prev = p;
-      return p;
+    const all = ANCHORS.map((a) => {
+      const pose = { ...prev, ...(mobile && a.mobile ? a.mobile : a.desktop) } as Pose;
+      prev = pose;
+      return { pos: a.at(), pose };
     });
+    list = all.filter((a): a is { pos: number; pose: Pose } => a.pos !== null).sort((a, b) => a.pos - b.pos);
   };
 
   const apply = () => {
     const y = window.scrollY;
-    const list = positions
-      .map((pos, i) => ({ pos, pose: poses[i] }))
-      .filter((a): a is { pos: number; pose: Pose } => a.pos !== null)
-      .sort((a, b) => a.pos - b.pos);
     if (!list.length) return;
     let pose: Pose = list[0].pose;
     if (y >= list[list.length - 1].pos) pose = list[list.length - 1].pose;
@@ -154,13 +161,14 @@ export function startChoreo() {
         const b = list[i + 1];
         if (y >= a.pos && y < b.pos) {
           const t = smooth((y - a.pos) / Math.max(1, b.pos - a.pos));
-          pose = {} as Pose;
-          for (const k of KEYS) pose[k] = a.pose[k] + (b.pose[k] - a.pose[k]) * t;
+          for (const k of KEYS) current[k] = a.pose[k] + (b.pose[k] - a.pose[k]) * t;
+          pose = current;
           break;
         }
       }
     }
     for (const k of KEYS) rig[k] = pose[k];
+    rig.scrollY = y;
   };
 
   measure();

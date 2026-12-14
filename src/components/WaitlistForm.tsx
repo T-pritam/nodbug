@@ -99,8 +99,8 @@ export default function WaitlistForm({ helper, compact = false }: { helper?: str
 
 const wlCss = `
 .wl { width: 100%; max-width: 620px; }
-.wl-row { display: flex; gap: 6px; padding: 6px; border-radius: 20px; background: rgba(20,20,27,0.78); border: 1px solid var(--nb-border-dark);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: border-color var(--nb-dur-fast) var(--nb-ease), box-shadow var(--nb-dur-fast) var(--nb-ease); }
+.wl-row { display: flex; gap: 6px; padding: 6px; border-radius: 20px; background: #121219; border: 1px solid var(--nb-border-dark);
+  transition: border-color var(--nb-dur-fast) var(--nb-ease), box-shadow var(--nb-dur-fast) var(--nb-ease); }
 .wl-row:focus-within { border-color: var(--nb-lilac-600); box-shadow: 0 0 0 4px rgba(171,126,229,0.12); }
 .wl-row input[type="email"] { flex: 1 1 auto; min-width: 0; height: 52px; padding: 0 16px; background: transparent; border: 0; outline: none; font-size: 1rem; }
 .wl-row input::placeholder { color: var(--nb-text-hint); }

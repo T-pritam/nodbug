@@ -12,32 +12,66 @@ export default function Problem() {
     () => {
       if (prefersReducedMotion()) return;
       const q = gsap.utils.selector(root);
-      const tl = gsap.timeline({
-        scrollTrigger: { trigger: root.current, start: "top top", end: "bottom bottom", scrub: 0.8 },
-        defaults: { ease: "none" },
+      const mm = gsap.matchMedia();
+
+      mm.add({ desktop: "(min-width: 1024px)", mobile: "(max-width: 1023px)" }, (ctx) => {
+        const desktop = !!ctx.conditions?.desktop;
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: root.current,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.6,
+            invalidateOnRefresh: true,
+          },
+          defaults: { ease: "none" },
+        });
+
+        // Phase A: the headline alone, lighting up word by word. Nothing sits on top of it.
+        tl.fromTo(q(".pr-word"), { opacity: 0.1 }, { opacity: 1, stagger: 0.035, duration: 0.06 }, 0.02);
+
+        // Phase B: on desktop the headline docks to the top as a title, out of the tile's way
+        const head = q(".pr-title-in")[0] as HTMLElement;
+        if (desktop) {
+          tl.to(
+            head,
+            {
+              scale: 0.4,
+              y: () => -(window.innerHeight / 2) + 88 + (head.offsetHeight * 0.4) / 2,
+              duration: 0.16,
+              ease: "power2.inOut",
+            },
+            0.24,
+          );
+        }
+
+        // Fragments arrive around the tile, never over the title
+        const frags = q(".frag");
+        const depth = [1.2, 0.8, 1.1, 0.9];
+        const enter = desktop ? 0.36 : 0.2;
+        frags.forEach((el, i) => {
+          tl.fromTo(
+            el,
+            { autoAlpha: 0, scale: 0.86, y: 70 * depth[i] },
+            { autoAlpha: 1, scale: 1, y: 0, duration: 0.12, ease: "power2.out" },
+            enter + i * 0.05,
+          ).to(el, { y: -26 * depth[i], duration: 0.4 }, enter + 0.2 + i * 0.02);
+        });
+
+        // each glitch plays once its fragment is in view
+        tl.call(() => playButton(q), [], enter + 0.1)
+          .call(() => playLink(q), [], enter + 0.16)
+          .call(() => playPhone(q), [], enter + 0.22)
+          .call(() => playKey(q), [], enter + 0.28);
+
+        // Everything clears before the next scene
+        tl.to(frags, { autoAlpha: 0, y: "-=30", duration: 0.07, stagger: 0.01 }, 0.9).to(
+          q(".pr-head"),
+          { autoAlpha: 0, duration: 0.07 },
+          0.92,
+        );
       });
-
-      // headline words light up as you scroll
-      tl.fromTo(q(".pr-word"), { opacity: 0.12 }, { opacity: 1, stagger: 0.08, duration: 0.3 }, 0);
-
-      // fragments come forward from depth, at different speeds
-      const frags = q(".frag");
-      const depth = [1.25, 0.8, 1.1, 0.9];
-      frags.forEach((el, i) => {
-        tl.fromTo(
-          el,
-          { autoAlpha: 0, scale: 0.7, y: 160 * depth[i], filter: "blur(8px)" },
-          { autoAlpha: 1, scale: 1, y: 0, filter: "blur(0px)", duration: 0.35, ease: "power2.out" },
-          0.12 + i * 0.1,
-        ).to(el, { y: -140 * depth[i], duration: 0.6 }, 0.55 + i * 0.03);
-      });
-
-      // each glitch plays once its fragment is in view
-      tl.call(() => playButton(q), [], 0.32)
-        .call(() => playLink(q), [], 0.42)
-        .call(() => playPhone(q), [], 0.52)
-        .call(() => playKey(q), [], 0.62);
-      tl.to(q(".pr-head"), { autoAlpha: 0, y: -40, duration: 0.15 }, 0.85);
+      return () => mm.revert();
     },
     { scope: root },
   );
@@ -47,6 +81,7 @@ export default function Problem() {
     <section ref={root} id="problem" className="pr" aria-labelledby="pr-title">
       <div className="pr-stick pr-back">
         <h2 id="pr-title" className="pr-head">
+          <span className="pr-title-in">
           {sentences.map((sent, si) => (
             <span key={si} className="pr-sent">
               {sent.split(" ").map((w, i) => (
@@ -56,6 +91,7 @@ export default function Problem() {
               ))}
             </span>
           ))}
+          </span>
         </h2>
       </div>
       <div className="pr-stick pr-front">
@@ -176,22 +212,24 @@ function playKey(q: Q) {
 }
 
 const css = `
-.pr { position: relative; height: 280vh; display: grid; grid-template-rows: 100%; }
+.pr { position: relative; height: 340vh; display: grid; grid-template-rows: 100%; }
 /* two sticky layers in one cell: the headline sits behind the 3D tile, the fragments in front */
 .pr-stick { grid-area: 1 / 1; align-self: start; position: sticky; top: 0; height: 100svh; overflow: clip; }
 .pr-front { z-index: 2; pointer-events: none; }
-.pr-head { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
-  padding: 0 var(--gutter); text-align: center; font-size: clamp(3rem, 9vw, 10.5rem); line-height: 0.95; letter-spacing: -0.055em; pointer-events: none; z-index: 0; }
+.pr-head { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; margin: 0;
+  padding: 0 var(--gutter); text-align: center; font-size: clamp(3rem, min(8.4vw, 15vh), 10rem); line-height: 0.95; letter-spacing: -0.055em; pointer-events: none; z-index: 0; }
+.pr-title-in { display: flex; flex-direction: column; align-items: center; transform-origin: 50% 50%; will-change: transform; }
 .pr-sent { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.26em; }
 .pr-word { display: inline-block; }
-.frag { position: absolute; margin: 0; width: clamp(180px, 19vw, 280px); z-index: 3; }
+.frag { position: absolute; margin: 0; width: clamp(180px, min(18vw, 32vh), 270px); z-index: 3; }
 .frag figcaption { margin-top: 12px; font-size: var(--nb-fs-small); color: var(--nb-text-2); line-height: 1.45; max-width: 26ch; }
-.frag-card { position: relative; border-radius: 18px; background: rgba(20,20,27,0.86); border: 1px solid var(--nb-border-dark);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 18px; overflow: hidden; box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6); }
-.frag-button { left: 9%; top: 16%; }
-.frag-link { right: 8%; top: 14%; }
-.frag-phone { left: 13%; bottom: 9%; width: clamp(150px, 13vw, 200px); }
-.frag-key { right: 10%; bottom: 12%; }
+.frag-card { position: relative; border-radius: 18px; background: #121219; border: 1px solid var(--nb-border-dark);
+  padding: 18px; overflow: hidden; box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6); }
+.frag-button { left: 7%; top: 27%; }
+.frag-link { right: 7%; top: 27%; }
+.frag-phone { left: 14%; bottom: 5%; width: clamp(140px, min(12vw, 24vh), 190px); }
+.frag-phone .fp-phone { height: clamp(150px, 26vh, 230px); }
+.frag-key { right: 12%; bottom: 7%; }
 
 .fb-field { height: 34px; border-radius: 10px; background: var(--nb-surface-2); border: 1px solid var(--nb-border-dark); margin-bottom: 8px; }
 .fb-field.short { width: 70%; }
@@ -205,7 +243,7 @@ const css = `
   text-shadow: 2px 0 rgba(171,126,229,0.7), -2px 0 rgba(255,107,107,0.35); }
 .fl-msg { font-size: 0.8rem; color: var(--nb-text-hint); }
 
-.fp-phone { position: relative; height: 230px; border-radius: 28px; border: 1px solid rgba(255,255,255,0.14); background: rgba(20,20,27,0.9); padding: 10px; overflow: visible;
+.fp-phone { position: relative; border-radius: 28px; border: 1px solid rgba(255,255,255,0.14); background: rgba(20,20,27,0.9); padding: 10px; overflow: visible;
   box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6); }
 .fp-bar { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 8px; border-radius: 12px; background: var(--nb-surface-2); white-space: nowrap; }
 .fp-logo { flex: 0 0 18px; height: 18px; border-radius: 5px; background: var(--nb-surface-3); }
@@ -224,15 +262,15 @@ const css = `
 .fk-scan { position: absolute; left: 0; right: 0; height: 2px; background: var(--nb-lilac-300); box-shadow: 0 0 14px 2px rgba(213,190,242,0.6); opacity: 0; }
 
 @media (max-width: 1023px) {
-  .pr { height: 260vh; }
-  .pr-head { justify-content: flex-start; padding-top: 96px; font-size: clamp(2.6rem, 12vw, 5rem); }
+  .pr { height: 280vh; }
+  .pr-head { align-items: flex-start; padding-top: 96px; font-size: clamp(2.6rem, 12vw, 5rem); }
   .frag { width: 44vw; max-width: 220px; }
   .frag-card { padding: 12px; }
   .frag figcaption { font-size: 0.78rem; }
   .frag-button { left: 4%; top: 34%; }
   .frag-link { right: 4%; top: 32%; }
   .frag-phone { left: 6%; bottom: 4%; width: 34vw; }
-  .fp-phone { height: 160px; }
+  .frag-phone .fp-phone { height: 160px; }
   .frag-key { right: 4%; bottom: 6%; }
   .fl-404 { font-size: 2.2rem; }
 }

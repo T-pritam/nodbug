@@ -1,14 +1,28 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Lightformer } from "@react-three/drei";
-import { useEffect, useMemo, useRef } from "react";
+import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
+import { useEffect, useMemo, useRef, useState } from "react";
+import gsap from "gsap";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { NOD, cutGeometry } from "@/lib/nod";
 import { rig } from "@/lib/rig";
 
 const UNIT = 0.01; // 240-unit tile -> 2.4 world units
+
+/** Shared, smoothed pointer (-1..1), written once per pointer move */
+const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+if (typeof window !== "undefined") {
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.ty = (e.clientY / window.innerHeight) * 2 - 1;
+    },
+    { passive: true },
+  );
+}
 
 /** SVG (y down, 0..240) -> centred 3D (y up) */
 function p3(x: number, y: number) {
@@ -163,19 +177,10 @@ function NodTile() {
   const glowMat = useRef<THREE.MeshBasicMaterial>(null);
   const tileMat = useRef<THREE.MeshPhysicalMaterial>(null);
   const nMat = useRef<THREE.MeshStandardMaterial>(null);
-  const pointer = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
+  const lean = useRef(0);
   const { viewport, camera } = useThree();
   const glowTex = useMemo(() => glowTexture(), []);
   const scanTex = useMemo(() => scanTexture(), []);
-
-  useEffect(() => {
-    const onMove = (e: PointerEvent) => {
-      pointer.current.tx = (e.clientX / window.innerWidth) * 2 - 1;
-      pointer.current.ty = (e.clientY / window.innerHeight) * 2 - 1;
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    return () => window.removeEventListener("pointermove", onMove);
-  }, []);
 
   useFrame((_, dt) => {
     const g = group.current;
@@ -183,9 +188,13 @@ function NodTile() {
     if (!g || !i) return;
     const vp = viewport.getCurrentViewport(camera, [0, 0, 0]);
     const k = 1 - Math.pow(0.0015, dt); // frame-rate independent smoothing
-    const p = pointer.current;
+    const p = pointer;
     p.x += (p.tx - p.x) * k;
     p.y += (p.ty - p.y) * k;
+    // a small lean into fast scrolling, which settles when the page stops
+    rig.vel *= 0.92;
+    const targetLean = gsap.utils.clamp(-0.22, 0.22, rig.vel * 0.006);
+    lean.current += (targetLean - lean.current) * k;
 
     const tx = rig.x * vp.width;
     const ty = rig.y * vp.height;
@@ -195,14 +204,22 @@ function NodTile() {
     g.scale.setScalar(g.scale.x + (s - g.scale.x) * k);
 
     const tilt = 0.14 * rig.tilt; // up to 8 degrees
-    i.rotation.x += (rig.rx + p.y * tilt + rig.nod - i.rotation.x) * k * 1.6;
+    i.rotation.x += (rig.rx + p.y * tilt + rig.nod + lean.current - i.rotation.x) * k * 1.6;
     i.rotation.y += (rig.ry - (1 - rig.enter) * 1.1 + p.x * tilt - i.rotation.y) * k;
-    i.rotation.z += (rig.rz - i.rotation.z) * k;
+    i.rotation.z += (rig.rz - lean.current * 0.35 - i.rotation.z) * k;
 
     const o = rig.opacity;
     g.visible = o > 0.01 && rig.scale * rig.enter > 0.01;
-    if (tileMat.current) tileMat.current.opacity = o;
-    if (nMat.current) nMat.current.opacity = o;
+    // only use the transparent pass while fading; solid otherwise (cheaper, no sorting artefacts)
+    const fading = o < 0.999;
+    if (tileMat.current) {
+      tileMat.current.opacity = o;
+      tileMat.current.transparent = fading;
+    }
+    if (nMat.current) {
+      nMat.current.opacity = o;
+      nMat.current.transparent = fading;
+    }
     if (glowMat.current) glowMat.current.opacity = o * (0.7 + rig.glow * 0.6);
     if (seam.current) seam.current.opacity = Math.min(1, rig.glow * 1.6) * o;
 
@@ -240,11 +257,10 @@ function NodTile() {
             clearcoatRoughness={0.35}
             sheen={0.4}
             sheenColor="#D5BEF2"
-            transparent
           />
         </mesh>
         <mesh geometry={nGeo}>
-          <meshStandardMaterial ref={nMat} color="#0B0B0F" roughness={0.6} metalness={0} transparent />
+          <meshStandardMaterial ref={nMat} color="#0B0B0F" roughness={0.6} metalness={0} />
         </mesh>
         {/* the seam of light in the cut */}
         <mesh
@@ -279,13 +295,99 @@ function NodTile() {
   );
 }
 
+function dotTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, "rgba(255,255,255,1)");
+  grd.addColorStop(0.35, "rgba(255,255,255,0.5)");
+  grd.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+/**
+ * Fine dust in depth. It moves with scroll and the pointer only, never on a timer,
+ * so nothing loops. Fades with the tile.
+ */
+function Dust({ count = 420 }: { count?: number }) {
+  const points = useRef<THREE.Points>(null);
+  const mat = useRef<THREE.PointsMaterial>(null);
+  const tex = useMemo(() => dotTexture(), []);
+  const geo = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = (rnd() - 0.5) * 16;
+      pos[i * 3 + 1] = (rnd() - 0.5) * 34 - 12;
+      pos[i * 3 + 2] = -rnd() * 9 - 0.5;
+    }
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    return g;
+  }, [count]);
+
+  useFrame((_, dt) => {
+    const p = points.current;
+    if (!p || !mat.current) return;
+    const k = 1 - Math.pow(0.002, dt);
+    const doc = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const ty = (rig.scrollY / doc) * 26;
+    p.position.y += (ty - p.position.y) * k;
+    p.position.x += (-pointer.x * 0.35 - p.position.x) * k;
+    p.rotation.x += (pointer.y * 0.04 - p.rotation.x) * k;
+    mat.current.opacity = 0.55 * rig.opacity * rig.enter;
+    p.visible = mat.current.opacity > 0.01;
+  });
+
+  return (
+    <points ref={points} geometry={geo}>
+      <pointsMaterial
+        ref={mat}
+        map={tex}
+        color="#D5BEF2"
+        size={0.045}
+        sizeAttenuation
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+        toneMapped={false}
+      />
+    </points>
+  );
+}
+
+/**
+ * Renders on demand: frames are requested from the GSAP ticker only while the tile is on screen,
+ * so the GPU idles through the report, pricing and FAQ.
+ */
+function Driver() {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    let tail = 0;
+    const tick = () => {
+      const visible = rig.opacity * rig.enter * rig.scale > 0.005;
+      if (visible) tail = 30; // keep rendering briefly after it hides so fades finish
+      if (visible || tail-- > 0) invalidate();
+    };
+    gsap.ticker.add(tick);
+    return () => gsap.ticker.remove(tick);
+  }, [invalidate]);
+  return null;
+}
+
 export default function NodScene({ onReady }: { onReady?: () => void }) {
+  const [dpr, setDpr] = useState(1.5);
   return (
     <Canvas
       className="nod-canvas"
-      dpr={[1, 1.75]}
+      frameloop="demand"
+      dpr={dpr}
       camera={{ position: [0, -1.1, 8], fov: 34, near: 0.1, far: 100 }}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      gl={{ antialias: true, alpha: true, powerPreference: "high-performance", stencil: false }}
       onCreated={({ gl, camera }) => {
         gl.toneMapping = THREE.NeutralToneMapping;
         gl.toneMappingExposure = 1.05;
@@ -294,6 +396,15 @@ export default function NodScene({ onReady }: { onReady?: () => void }) {
       }}
       aria-hidden
     >
+      {/* drop resolution on slow devices, raise it back when there is headroom */}
+      <PerformanceMonitor
+        bounds={() => [45, 58]}
+        onIncline={() => setDpr(Math.min(1.75, window.devicePixelRatio || 1))}
+        onDecline={() => setDpr(1)}
+        flipflops={3}
+        onFallback={() => setDpr(1)}
+      />
+      <Driver />
       <ambientLight intensity={0.25} />
       {/* key light, upper left */}
       <directionalLight position={[-5, 6, 7]} intensity={2.4} color="#ffffff" />
@@ -305,6 +416,7 @@ export default function NodScene({ onReady }: { onReady?: () => void }) {
         <Lightformer form="rect" intensity={0.8} position={[5, 1, -3]} scale={[3, 6, 1]} color="#D5BEF2" />
         <Lightformer form="circle" intensity={0.35} position={[0, -5, 2]} scale={4} color="#AB7EE5" />
       </Environment>
+      <Dust />
       <NodTile />
     </Canvas>
   );

@@ -197,8 +197,8 @@ select {
   inset: 0;
   pointer-events: none;
   z-index: 60;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
+  opacity: 0.035;
+  transform: translateZ(0);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -266,6 +266,13 @@ select {
   line-height: 1.5;
   max-width: 34ch;
 }
+
+/* ScanTitle: the robot reads the heading */
+.st { position: relative; }
+.st-text { display: block; }
+.st-line { position: absolute; left: -2%; right: -2%; top: 0; height: 1px; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--nb-lilac-300) 15%, var(--nb-lilac-200) 50%, var(--nb-lilac-300) 85%, transparent);
+  box-shadow: 0 0 14px 1px rgba(171, 126, 229, 0.55); }
 
 /* Split-text line masks */
 .line-mask {

@@ -20,6 +20,10 @@ export const rig = {
   tilt: 1,
   /** 0..1 entrance after the logo intro (multiplies scale) */
   enter: 0,
+  /** smoothed scroll velocity from Lenis, for a small lean */
+  vel: 0,
+  /** current scroll position, for the dust parallax */
+  scrollY: 0,
 };
 
 export type Rig = typeof rig;

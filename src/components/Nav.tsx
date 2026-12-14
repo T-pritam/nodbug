@@ -85,9 +85,9 @@ export default function Nav() {
         .nav-in { display: flex; align-items: center; justify-content: space-between; height: 72px; gap: 24px; }
         .nav-logo { display: inline-flex; align-items: center; gap: 6px; padding: 6px; margin-left: -6px; }
         .nav-icon { display: inline-flex; }
-        html[data-intro="pending"] .nav-icon { opacity: 0; }
-        .nav-word { display: inline-flex; transition: opacity 500ms var(--nb-ease), transform 500ms var(--nb-ease); }
-        html[data-intro="pending"] .nav-word { opacity: 0; transform: translateX(-6px); }
+        html[data-logo="pending"] .nav-icon { opacity: 0; }
+        .nav-word { display: inline-flex; }
+        html[data-logo="pending"] .nav-word { opacity: 0; }
         .nav-links { display: flex; gap: 4px; }
         .nav-links a { padding: 10px 14px; border-radius: 10px; font-size: 0.925rem; color: var(--nb-text-2); transition: color var(--nb-dur-micro) ease-out, background var(--nb-dur-micro) ease-out; }
         .nav-links a:hover { color: var(--nb-text); background: rgba(255,255,255,0.04); }

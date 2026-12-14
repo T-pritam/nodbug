@@ -3,6 +3,7 @@
 import Lenis from "lenis";
 import { useEffect } from "react";
 import { gsap, ScrollTrigger, prefersReducedMotion } from "@/lib/motion";
+import { rig } from "@/lib/rig";
 
 let lenisRef: Lenis | null = null;
 
@@ -27,7 +28,10 @@ export default function SmoothScroll() {
     if (prefersReducedMotion()) return;
     const lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
     lenisRef = lenis;
-    lenis.on("scroll", ScrollTrigger.update);
+    lenis.on("scroll", (l: Lenis) => {
+      ScrollTrigger.update();
+      rig.vel = l.velocity;
+    });
     const tick = (t: number) => lenis.raf(t * 1000);
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);

@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { badge, demoReport } from "@/content/site";
 import { NodIcon, Wordmark, Lockup } from "../Logo";
 import { gsap, useGSAP, prefersReducedMotion } from "@/lib/motion";
+import ScanTitle from "../ScanTitle";
 
 type StateKey = (typeof badge.states)[number]["key"];
 
@@ -98,13 +99,14 @@ export default function Badge() {
           scrollTrigger: { trigger: ".bd-card-wrap", start: "top 95%", end: "center 55%", scrub: 0.6 },
         },
       );
-      gsap.from(".bd-copy > *", {
-        y: 30,
+      gsap.from(".bd-lines li, .bd-states", {
         autoAlpha: 0,
-        stagger: 0.08,
-        duration: 1,
-        ease: "expo.out",
-        scrollTrigger: { trigger: ".bd-copy", start: "top 78%" },
+        x: -12,
+        stagger: 0.1,
+        duration: 0.7,
+        delay: 0.6,
+        ease: "power3.out",
+        scrollTrigger: { trigger: ".bd-copy", start: "top 82%", once: true },
       });
     },
     { scope: root },
@@ -114,9 +116,9 @@ export default function Badge() {
     <section ref={root} id="badge" className="bd" aria-labelledby="bd-title">
       <div className="wrap bd-grid">
         <div className="bd-copy">
-          <h2 id="bd-title" className="section-title">
+          <ScanTitle id="bd-title" className="section-title">
             {badge.headline}
-          </h2>
+          </ScanTitle>
           <ul className="bd-lines">
             {badge.lines.map((l) => (
               <li key={l}>{l}</li>

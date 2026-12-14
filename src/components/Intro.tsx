@@ -7,81 +7,150 @@ import { lockScroll } from "./SmoothScroll";
 
 export const INTRO_EVENT = "nb:intro-done";
 
+function showHeaderLogo() {
+  document.documentElement.dataset.logo = "done";
+}
+
 function finish() {
   document.documentElement.dataset.intro = "done";
   window.dispatchEvent(new Event(INTRO_EVENT));
 }
 
+const WORD = "nodbug";
+
 /**
- * The logo animation, once per page load (about 1.4 s), then the mark flies to the header.
- * 0-600 ms the N draws on in one stroke, 600-720 ms the cut opens, 720-1420 ms the tile nods.
+ * The opening, once per page load:
+ * a scan line sweeps the screen and finds the tile; the N draws on in one stroke (600 ms),
+ * the cut opens (120 ms), the tile nods (700 ms); the wordmark rises into the lockup;
+ * the lockup flies to the header while the dark wipes away behind a rising scan line.
+ * Any click or key skips to the end.
  */
 export default function Intro() {
   const root = useRef<HTMLDivElement>(null);
   const icon = useRef<SVGSVGElement>(null);
+  const lockup = useRef<HTMLDivElement>(null);
   const [gone, setGone] = useState(false);
 
   useGSAP(
     () => {
       if (prefersReducedMotion()) {
         setGone(true);
+        showHeaderLogo();
         finish();
         return;
       }
       window.scrollTo(0, 0);
       lockScroll(true);
+
+      const el = root.current!;
       const svg = icon.current!;
+      const lk = lockup.current!;
       const n = svg.querySelector("[data-nod-n]");
       const cut = svg.querySelector("[data-nod-cut]");
-      const seam = root.current!.querySelector(".intro-seam");
+      const scan = el.querySelector<HTMLElement>(".intro-scan")!;
+      const bg = el.querySelector<HTMLElement>(".intro-bg")!;
+      const word = el.querySelector<HTMLElement>(".intro-word")!;
+      const letters = el.querySelectorAll(".intro-letter");
+      const vh = window.innerHeight;
 
-      const tl = gsap.timeline({ delay: 0.25 });
-      tl.fromTo(svg, { scale: 0.86, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "power3.out" })
-        .to(n, { strokeDashoffset: 0, duration: 0.6, ease: "cubic-bezier(0.65,0,0.35,1)" }, "-=0.2")
+      // Start with the tile centred alone: shift the lockup by half the wordmark's width
+      const shift = (word.offsetWidth + parseFloat(getComputedStyle(lk).columnGap || "0")) / 2;
+      gsap.set(lk, { x: shift });
+      gsap.set(letters, { yPercent: 110, visibility: "visible" });
+
+      // Where the scan line crosses the tile
+      const r = svg.getBoundingClientRect();
+      const SWEEP = 0.8;
+      const tTop = (r.top / vh) * SWEEP;
+      const tBot = (r.bottom / vh) * SWEEP;
+
+      const tl = gsap.timeline({ delay: 0.15 });
+      tl.set(scan, { autoAlpha: 1, y: 0 })
+        .to(scan, { y: vh, duration: SWEEP, ease: "none" }, 0)
+        .fromTo(
+          svg,
+          { clipPath: "inset(0% 0% 100% 0%)" },
+          { clipPath: "inset(0% 0% 0% 0%)", duration: tBot - tTop, ease: "none" },
+          tTop,
+        )
+        .to(scan, { autoAlpha: 0, duration: 0.15 }, SWEEP - 0.1)
+        // the N draws on in one stroke, A through B and C to E
+        .to(n, { strokeDashoffset: 0, duration: 0.6, ease: "cubic-bezier(0.65,0,0.35,1)" }, tBot + 0.05)
+        // the cut opens, centred on the cut
         .to(cut, { attr: { width: 7, x: -3.5 }, duration: 0.12, ease: "power2.out" })
         .addLabel("nod")
         .to(svg, { rotationX: 8, duration: 0.245, ease: "power2.out", transformPerspective: 800, transformOrigin: "50% 85%" }, "nod")
         .to(svg, { rotationX: -2, duration: 0.245, ease: "power2.inOut" })
         .to(svg, { rotationX: 0, duration: 0.21, ease: "power2.out" })
-        .fromTo(seam, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.5, ease: "power2.out" }, "nod")
-        .to(seam, { opacity: 0.3, duration: 0.3 }, "nod+=0.5")
-        .addLabel("fly", "+=0.15");
+        .fromTo(el.querySelector(".intro-seam"), { scaleX: 0, autoAlpha: 0 }, { scaleX: 1, autoAlpha: 0.6, duration: 0.6, ease: "expo.out" }, "nod")
+        // the wordmark rises beside the tile and the lockup forms
+        .to(lk, { x: 0, duration: 0.8, ease: "expo.inOut" }, "nod+=0.3")
+        .fromTo(letters, { yPercent: 110 }, { yPercent: 0, duration: 0.7, ease: "expo.out", stagger: 0.035 }, "nod+=0.55")
+        .addLabel("fly", "+=0.25");
 
-      // Fly to the header slot
-      tl.add(() => {
+      tl.add(() => fly(), "fly");
+
+      let flown = false;
+      function fly() {
+        if (flown) return;
+        flown = true;
+        tl.kill();
+        // make sure every earlier step is at its end state
+        gsap.set(n, { strokeDashoffset: 0 });
+        gsap.set(cut, { attr: { width: 7, x: -3.5 } });
+        gsap.set(svg, { clipPath: "inset(0% 0% 0% 0%)", rotationX: 0 });
+        gsap.set(letters, { yPercent: 0 });
+        gsap.set(scan, { autoAlpha: 0 });
+
         const target = document.querySelector<HTMLElement>("[data-header-icon]");
-        if (!target) return;
-        const from = svg.getBoundingClientRect();
-        const to = target.getBoundingClientRect();
-        const dx = to.left + to.width / 2 - (from.left + from.width / 2);
-        const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-        const s = to.width / from.width;
-        gsap.to(svg, {
-          x: dx,
-          y: dy,
-          scale: s,
-          duration: 0.9,
-          ease: "expo.inOut",
-          onComplete: () => {
-            target.style.opacity = "1";
-            gsap.to(root.current, {
-              opacity: 0,
-              duration: 0.2,
-              onComplete: () => setGone(true),
-            });
-          },
-        });
-        gsap.to(root.current!.querySelector(".intro-bg"), {
-          opacity: 0,
-          duration: 0.9,
-          ease: "power2.inOut",
-        });
-        gsap.to(seam, { opacity: 0, duration: 0.3 });
+        const seam = el.querySelector(".intro-seam");
+        gsap.to(seam, { autoAlpha: 0, duration: 0.2 });
+
+        if (target) {
+          const from = svg.getBoundingClientRect();
+          const to = target.getBoundingClientRect();
+          const s = to.width / from.width;
+          const cur = gsap.getProperty(lk, "x") as number;
+          gsap.to(lk, {
+            x: cur + (to.left - from.left),
+            y: to.top - from.top,
+            scale: s,
+            transformOrigin: "0% 0%",
+            duration: 1,
+            ease: "expo.inOut",
+            onComplete: () => {
+              showHeaderLogo();
+              setGone(true);
+            },
+          });
+        }
+
+        // the dark wipes upward behind a rising scan line
+        gsap.set(scan, { y: vh, autoAlpha: 1 });
+        gsap.to(scan, { y: 0, duration: 1, ease: "expo.inOut" });
+        gsap.to(scan, { autoAlpha: 0, duration: 0.2, delay: 0.85 });
+        gsap.fromTo(bg, { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 100% 0%)", duration: 1, ease: "expo.inOut" });
+
         gsap.delayedCall(0.35, () => {
           lockScroll(false);
           finish();
         });
-      }, "fly");
+        if (!target)
+          gsap.delayedCall(1, () => {
+            showHeaderLogo();
+            setGone(true);
+          });
+      }
+
+      const skip = () => fly();
+      window.addEventListener("pointerdown", skip, { once: true });
+      window.addEventListener("keydown", skip, { once: true });
+      window.addEventListener("wheel", skip, { once: true, passive: true });
+      return () => {
+        window.removeEventListener("pointerdown", skip);
+        window.removeEventListener("keydown", skip);
+        window.removeEventListener("wheel", skip);
+      };
     },
     { scope: root },
   );
@@ -90,17 +159,33 @@ export default function Intro() {
   return (
     <div ref={root} className="intro" aria-hidden>
       <div className="intro-bg" />
-      <div className="intro-mark">
-        <NodIcon ref={icon} size={132} animated />
+      <div ref={lockup} className="intro-lockup">
+        <NodIcon ref={icon} size={112} animated />
+        <span className="intro-word">
+          {WORD.split("").map((c, i) => (
+            <span key={i} className="intro-mask">
+              <span className="intro-letter">{c}</span>
+            </span>
+          ))}
+        </span>
         <span className="intro-seam" />
       </div>
+      <span className="intro-scan" />
       <style>{`
-        .intro { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; pointer-events: none; }
+        .intro { --s: 112px; position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; pointer-events: none; }
         .intro-bg { position: absolute; inset: 0; background: var(--nb-ink); }
-        .intro-mark { position: relative; display: grid; place-items: center; }
-        .intro-mark svg { opacity: 0; will-change: transform; overflow: visible; }
-        .intro-seam { position: absolute; left: 50%; top: calc(100% + 36px); width: 46vw; max-width: 560px; height: 1px; translate: -50% 0;
+        .intro-lockup { position: relative; display: flex; align-items: center; column-gap: calc(var(--s) * 0.2); will-change: transform; }
+        .intro-lockup svg { width: var(--s); height: var(--s); clip-path: inset(0% 0% 100% 0%); will-change: transform; overflow: visible; }
+        .intro-word { display: flex; font-family: var(--nb-font-display); font-weight: 700; font-size: calc(var(--s) * 0.74); letter-spacing: -0.025em; line-height: 1; color: #fff; transform: translateY(-0.04em); }
+        .intro-mask { display: inline-block; overflow: hidden; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+        .intro-letter { display: inline-block; }
+        html[data-intro="pending"] .intro-letter { visibility: hidden; }
+        .intro-seam { position: absolute; left: 50%; top: calc(100% + 40px); width: 60vw; max-width: 640px; height: 1px; translate: -50% 0;
           background: linear-gradient(90deg, transparent, var(--nb-lilac-300), transparent); opacity: 0; }
+        .intro-scan { position: absolute; left: 0; right: 0; top: 0; height: 1px; opacity: 0; will-change: transform;
+          background: linear-gradient(90deg, transparent, var(--nb-lilac-300) 20%, var(--nb-lilac-200) 50%, var(--nb-lilac-300) 80%, transparent);
+          box-shadow: 0 0 18px 2px rgba(171,126,229,0.55), 0 0 60px 8px rgba(171,126,229,0.18); }
+        @media (max-width: 640px) { .intro { --s: 80px; } }
       `}</style>
     </div>
   );

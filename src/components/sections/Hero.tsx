@@ -75,8 +75,8 @@ export default function Hero() {
       <style>{`
         .hero { position: relative; min-height: 100svh; display: flex; align-items: center; padding: 120px 0 96px; }
         .hero-grid { position: relative; z-index: 2; }
-        .hero-copy { max-width: 820px; }
-        .hero-title { font-size: var(--nb-fs-display); line-height: 0.98; letter-spacing: -0.045em; font-weight: 700; }
+        .hero-copy { max-width: min(820px, 56vw); }
+        .hero-title { font-size: clamp(2.75rem, min(6.6vw, 12.5vh) + 0.25rem, 7rem); line-height: 0.98; letter-spacing: -0.045em; font-weight: 700; }
         html[data-intro="pending"] .hero-title, html[data-intro="pending"] [data-hero-rest] { visibility: hidden; }
         .hero-line { margin-top: 28px; font-family: var(--nb-font-display); font-weight: 500; font-size: clamp(1.15rem, 1vw + 0.9rem, 1.5rem); letter-spacing: -0.02em; color: var(--nb-text-2); }
         .hero-form { margin-top: 40px; }
@@ -86,6 +86,8 @@ export default function Hero() {
         .hero-scroll { position: absolute; left: 50%; bottom: 28px; translate: -50% 0; width: 44px; height: 44px; display: grid; place-items: center; z-index: 2; }
         .hero-scroll span { width: 1px; height: 36px; background: linear-gradient(var(--nb-lilac-300), transparent); }
         @media (max-width: 1023px) {
+          .hero-copy { max-width: none; }
+          .hero-title { font-size: clamp(2.6rem, 11vw, 4.5rem); }
           .hero { align-items: flex-end; padding-top: 52svh; padding-bottom: 72px; }
           .hero-poster { left: 50%; top: 27svh; }
           .hero-poster .lnod { --s: 220px !important; width: 220px; height: 220px; }

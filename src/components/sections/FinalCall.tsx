@@ -4,7 +4,8 @@ import { useRef } from "react";
 import { finalCall, hero, site } from "@/content/site";
 import WaitlistForm from "../WaitlistForm";
 import { Lockup } from "../Logo";
-import { gsap, SplitText, useGSAP, prefersReducedMotion } from "@/lib/motion";
+import { gsap, useGSAP, prefersReducedMotion } from "@/lib/motion";
+import ScanTitle from "../ScanTitle";
 
 /** Scene 7. The tile returns small beside the final input. Then the footer. */
 export default function FinalCall() {
@@ -12,21 +13,14 @@ export default function FinalCall() {
   useGSAP(
     () => {
       if (prefersReducedMotion()) return;
-      const split = SplitText.create(".fc-title", { type: "lines,words", mask: "lines", linesClass: "line-mask" });
-      gsap.from(split.words, {
-        yPercent: 110,
-        stagger: 0.04,
-        duration: 1.1,
-        ease: "expo.out",
-        scrollTrigger: { trigger: ".fc-title", start: "top 80%" },
-      });
       gsap.from(".fc-form", {
-        y: 24,
         autoAlpha: 0,
-        duration: 1,
-        ease: "expo.out",
-        scrollTrigger: { trigger: ".fc-title", start: "top 70%" },
+        duration: 0.8,
+        delay: 0.7,
+        scrollTrigger: { trigger: ".fc-title", start: "top 78%", once: true },
       });
+      // the seam draws across as the last section arrives
+      gsap.fromTo(".fc .seam", { scaleX: 0 }, { scaleX: 1, ease: "none", scrollTrigger: { trigger: ".fc", start: "top bottom", end: "top 40%", scrub: true } });
     },
     { scope: root },
   );
@@ -36,9 +30,9 @@ export default function FinalCall() {
       <section ref={root} id="final" className="fc" aria-labelledby="fc-title">
         <hr className="seam" />
         <div className="wrap fc-in">
-          <h2 id="fc-title" className="fc-title">
+          <ScanTitle id="fc-title" className="fc-title" start="top 78%">
             {finalCall.headline}
-          </h2>
+          </ScanTitle>
           <div className="fc-form">
             <WaitlistForm helper={site.previewLive ? hero.linkHelper : hero.waitlistHelper} />
           </div>

@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { audiences } from "@/content/site";
 import { gsap, useGSAP, prefersReducedMotion } from "@/lib/motion";
+import ScanTitle from "../ScanTitle";
 
 /** Three cards that stack as you scroll. Each one names the reader, then one line. */
 export default function Audiences() {
@@ -28,9 +29,9 @@ export default function Audiences() {
   return (
     <section ref={root} id="who" className="au" aria-labelledby="au-title">
       <div className="wrap">
-        <h2 id="au-title" className="section-title au-title">
+        <ScanTitle id="au-title" className="section-title au-title">
           Who it is for.
-        </h2>
+        </ScanTitle>
         <div className="au-stack">
           {audiences.map((a, i) => (
             <article key={a.who} className="au-card" style={{ top: `calc(96px + ${i * 28}px)`, zIndex: i + 1 }}>

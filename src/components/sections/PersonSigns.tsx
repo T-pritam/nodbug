@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { sampling } from "@/content/site";
 import { gsap, useGSAP, prefersReducedMotion } from "@/lib/motion";
+import ScanTitle from "../ScanTitle";
 
 /** Seeded random so the dots are the same on every visit */
 function mulberry(seed: number) {
@@ -138,9 +139,9 @@ export default function PersonSigns() {
       <div className="ps-stick">
         <div className="wrap ps-grid">
           <div className="ps-copy">
-            <h2 id="ps-title" className="section-title">
+            <ScanTitle id="ps-title" className="section-title" start="top 75%">
               {sampling.headline}
-            </h2>
+            </ScanTitle>
             <p className="section-sub">{sampling.body}</p>
             <dl className="ps-legend">
               <div>

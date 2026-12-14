@@ -34,7 +34,7 @@ export const viewport: Viewport = {
 };
 
 // Set before first paint: the logo intro only runs with JavaScript and full motion
-const introFlag = `document.documentElement.dataset.intro=matchMedia('(prefers-reduced-motion: reduce)').matches?'done':'pending'`;
+const introFlag = `(function(d){var r=matchMedia('(prefers-reduced-motion: reduce)').matches?'done':'pending';d.dataset.intro=r;d.dataset.logo=r})(document.documentElement)`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

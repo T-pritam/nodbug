@@ -3,15 +3,16 @@
 import { useRef, useState } from "react";
 import { faq } from "@/content/site";
 import { gsap, prefersReducedMotion } from "@/lib/motion";
+import ScanTitle from "../ScanTitle";
 
 export default function Faq() {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="faq" className="fq" aria-labelledby="fq-title">
       <div className="wrap fq-grid">
-        <h2 id="fq-title" className="section-title">
+        <ScanTitle id="fq-title" className="section-title fq-title">
           Questions.
-        </h2>
+        </ScanTitle>
         <div className="fq-list">
           {faq.map((item, i) => (
             <Item key={item.q} q={item.q} a={item.a} open={open === i} onToggle={() => setOpen(open === i ? null : i)} id={`faq-${i}`} />
@@ -54,6 +55,7 @@ function Item({ q, a, open, onToggle, id }: { q: string; a: string; open: boolea
 const css = `
 .fq { position: relative; z-index: 2; padding: 12vh 0; }
 .fq-grid { display: grid; grid-template-columns: 4fr 8fr; gap: 64px; align-items: start; }
+.fq-title { position: sticky; top: 120px; }
 .fq-list { border-top: 1px solid var(--nb-border-dark); }
 .fq-item { border-bottom: 1px solid var(--nb-border-dark); }
 .fq-item h3 { font-family: var(--nb-font-body); font-weight: 500; font-size: 1.15rem; letter-spacing: -0.01em; }
