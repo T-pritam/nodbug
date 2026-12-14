@@ -52,10 +52,10 @@ export default function Problem() {
         frags.forEach((el, i) => {
           tl.fromTo(
             el,
-            { autoAlpha: 0, scale: 0.86, y: 70 * depth[i] },
+            { autoAlpha: 0, scale: 0.9, y: 50 * depth[i] },
             { autoAlpha: 1, scale: 1, y: 0, duration: 0.12, ease: "power2.out" },
             enter + i * 0.05,
-          ).to(el, { y: -26 * depth[i], duration: 0.4 }, enter + 0.2 + i * 0.02);
+          ).to(el, { y: -12 * depth[i], duration: 0.4 }, enter + 0.2 + i * 0.02);
         });
 
         // each glitch plays once its fragment is in view
@@ -97,12 +97,13 @@ export default function Problem() {
       <div className="pr-stick pr-front">
         <figure className="frag frag-button">
           <div className="frag-card">
+            <span className="signal frag-tag" data-s="high">Broken</span>
             <div className="fb-field" />
             <div className="fb-field short" />
             <button type="button" tabIndex={-1} className="fb-btn" aria-hidden>
               Sign up
             </button>
-            <svg className="fb-cursor" viewBox="0 0 24 24" width="22" height="22" aria-hidden>
+            <svg className="fb-cursor" viewBox="0 0 24 24" aria-hidden>
               <path d="M5 3l14 8-6 1.6L10 19z" fill="#F4F1EC" stroke="#0B0B0F" strokeWidth="1.4" strokeLinejoin="round" />
             </svg>
             <span className="fb-ripple" />
@@ -112,9 +113,13 @@ export default function Problem() {
 
         <figure className="frag frag-link">
           <div className="frag-card">
-            <div className="fl-url mono">yourapp.com/pricing</div>
+            <span className="signal frag-tag" data-s="medium">Broken</span>
+            <div className="fl-url mono">
+              <span className="fl-lock" aria-hidden />
+              yourapp.com/pricing
+            </div>
             <div className="fl-page">
-              <span className="fl-404" data-text="404">404</span>
+              <span className="fl-404">404</span>
               <span className="fl-msg">Page not found</span>
             </div>
           </div>
@@ -122,27 +127,34 @@ export default function Problem() {
         </figure>
 
         <figure className="frag frag-phone">
-          <div className="fp-phone">
-            <div className="fp-bar">
-              <span className="fp-logo" />
-              <span className="fp-menu">
-                <i>Home</i>
-                <i>Pricing</i>
-                <i>Blog</i>
-                <i>Contact</i>
-              </span>
-            </div>
-            <div className="fp-body">
-              <span />
-              <span />
-              <span className="s" />
+          <div className="frag-card fp-card">
+            <span className="signal frag-tag" data-s="low">Looks off</span>
+            <div className="fp-phone">
+              <div className="fp-screen">
+                <div className="fp-bar">
+                  <span className="fp-logo" />
+                  <span className="fp-menu">
+                    <i>Home</i>
+                    <i>Pricing</i>
+                    <i>Blog</i>
+                    <i>Contact</i>
+                  </span>
+                </div>
+                <div className="fp-body">
+                  <span />
+                  <span />
+                  <span className="s" />
+                </div>
+              </div>
+              <span className="fp-edge" aria-hidden />
             </div>
           </div>
           <figcaption>{problem.fragments[2].caption}</figcaption>
         </figure>
 
         <figure className="frag frag-key">
-          <div className="frag-card mono">
+          <div className="frag-card mono fk-card">
+            <span className="signal frag-tag" data-s="critical">Unsafe</span>
             <div className="fk-line">
               <span className="c">{"// checkout.js"}</span>
             </div>
@@ -150,7 +162,7 @@ export default function Problem() {
               <span className="k">const</span> stripe = Stripe(
             </div>
             <div className="fk-line fk-secret">
-              &nbsp;&nbsp;<span className="s">&quot;sk_live_51Hx••••••••Qa&quot;</span>
+              &nbsp;&nbsp;<span className="s">&quot;sk_live_51Hx••••Qa&quot;</span>
             </div>
             <div className="fk-line">);</div>
             <span className="fk-scan" />
@@ -221,41 +233,52 @@ const css = `
 .pr-title-in { display: flex; flex-direction: column; align-items: center; transform-origin: 50% 50%; will-change: transform; }
 .pr-sent { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.26em; }
 .pr-word { display: inline-block; }
-.frag { position: absolute; margin: 0; width: clamp(180px, min(18vw, 32vh), 270px); z-index: 3; }
-.frag figcaption { margin-top: 12px; font-size: var(--nb-fs-small); color: var(--nb-text-2); line-height: 1.45; max-width: 26ch; }
-.frag-card { position: relative; border-radius: 18px; background: #121219; border: 1px solid var(--nb-border-dark);
-  padding: 18px; overflow: hidden; box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6); }
-.frag-button { left: 7%; top: 27%; }
-.frag-link { right: 7%; top: 27%; }
-.frag-phone { left: 14%; bottom: 5%; width: clamp(140px, min(12vw, 24vh), 190px); }
-.frag-phone .fp-phone { height: clamp(150px, 26vh, 230px); }
-.frag-key { right: 12%; bottom: 7%; }
+/* The fragments live in a grid around the tile: each owns a cell, so they cannot collide.
+   Everything inside is sized in em, and the em follows the viewport, so cards shrink to fit short screens. */
+.pr-front { display: grid; grid-template-columns: minmax(0, 1fr) clamp(240px, 28vw, 520px) minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 2.5vh 2vw; padding: calc(100px + 0.8 * clamp(3rem, min(8.4vw, 15vh), 10rem)) var(--gutter) 5vh; }
+.frag { margin: 0; width: min(100%, 19em); font-size: clamp(10px, min(0.95vw, 1.75vh), 15px); min-height: 0; }
+.frag-button { grid-area: 1 / 1; justify-self: start; align-self: start; }
+.frag-phone { grid-area: 2 / 1; justify-self: end; align-self: end; }
+.frag-link { grid-area: 1 / 3; justify-self: end; align-self: start; }
+.frag-key { grid-area: 2 / 3; justify-self: start; align-self: end; }
+.frag figcaption { margin-top: 0.9em; font-size: 0.95em; color: var(--nb-text-2); line-height: 1.45; text-wrap: pretty; }
+.frag-card { position: relative; border-radius: 1.3em; background: #121219; border: 1px solid var(--nb-border-dark);
+  padding: 1.15em; overflow: hidden; box-shadow: 0 30px 60px -24px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.04); }
+.frag-tag { display: inline-flex; margin-bottom: 0.9em; font-size: 0.78em; }
 
-.fb-field { height: 34px; border-radius: 10px; background: var(--nb-surface-2); border: 1px solid var(--nb-border-dark); margin-bottom: 8px; }
-.fb-field.short { width: 70%; }
-.fb-btn { all: unset; box-sizing: border-box; display: block; width: 100%; text-align: center; margin-top: 12px; height: 40px; line-height: 40px; border-radius: 12px; background: var(--nb-paper); color: var(--nb-ink); font-weight: 600; font-size: 0.9rem; }
-.fb-cursor { position: absolute; right: 34%; bottom: 14px; opacity: 0; }
-.fb-ripple { position: absolute; right: calc(34% - 12px); bottom: 4px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--nb-paper); opacity: 0; pointer-events: none; }
+.fb-field { height: 2.3em; border-radius: 0.7em; background: var(--nb-surface-2); border: 1px solid var(--nb-border-dark); margin-bottom: 0.55em; }
+.fb-field.short { width: 68%; }
+.fb-btn { all: unset; box-sizing: border-box; display: block; width: 100%; text-align: center; margin-top: 0.85em; height: 2.75em; line-height: 2.75em;
+  border-radius: 0.85em; background: var(--nb-paper); color: var(--nb-ink); font-weight: 600; font-size: 1em; }
+.fb-cursor { position: absolute; right: 30%; bottom: 0.9em; width: 1.5em; height: 1.5em; opacity: 0; }
+.fb-ripple { position: absolute; right: calc(30% - 0.8em); bottom: 0.2em; width: 2.8em; height: 2.8em; border-radius: 50%; border: 1px solid var(--nb-paper); opacity: 0; pointer-events: none; }
 
-.fl-url { font-size: 0.78rem; color: var(--nb-text-2); padding: 8px 12px; border-radius: 10px; background: var(--nb-surface-2); }
-.fl-page { display: grid; place-items: center; gap: 2px; padding: 22px 0 6px; opacity: 0; }
-.fl-404 { font-family: var(--nb-font-display); font-weight: 700; font-size: 3.2rem; letter-spacing: -0.05em; line-height: 1; color: var(--nb-paper);
-  text-shadow: 2px 0 rgba(171,126,229,0.7), -2px 0 rgba(255,107,107,0.35); }
-.fl-msg { font-size: 0.8rem; color: var(--nb-text-hint); }
+.fl-url { display: flex; align-items: center; gap: 0.6em; font-size: 0.82em; color: var(--nb-text-2); padding: 0.7em 0.9em; border-radius: 0.8em; background: var(--nb-surface-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-lock { flex: none; width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--nb-text-hint); }
+.fl-page { display: grid; place-items: center; gap: 0.2em; padding: 1.2em 0 0.3em; opacity: 0; }
+.fl-404 { font-family: var(--nb-font-display); font-weight: 700; font-size: 3.6em; letter-spacing: -0.05em; line-height: 1; color: var(--nb-paper);
+  text-shadow: 0.04em 0 rgba(171,126,229,0.7), -0.04em 0 rgba(255,107,107,0.35); }
+.fl-msg { font-size: 0.85em; color: var(--nb-text-hint); }
 
-.fp-phone { position: relative; border-radius: 28px; border: 1px solid rgba(255,255,255,0.14); background: rgba(20,20,27,0.9); padding: 10px; overflow: visible;
-  box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6); }
-.fp-bar { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 8px; border-radius: 12px; background: var(--nb-surface-2); white-space: nowrap; }
-.fp-logo { flex: 0 0 18px; height: 18px; border-radius: 5px; background: var(--nb-surface-3); }
-.fp-menu { display: flex; gap: 12px; font-size: 0.72rem; color: var(--nb-text-2); }
+/* the phone clips its own screen; the menu runs past the edge, and the edge is marked */
+.fp-card { padding-bottom: 0; }
+.fp-phone { position: relative; width: 78%; margin: 0 auto; border-radius: 1.6em 1.6em 0 0; border: 1px solid rgba(255,255,255,0.14); border-bottom: 0; background: #0E0E14; padding: 0.6em 0.6em 0; }
+.fp-screen { position: relative; overflow: hidden; border-radius: 1em 1em 0 0; height: 7.6em; }
+.fp-bar { display: flex; align-items: center; gap: 0.6em; height: 2.2em; padding: 0 0.6em; border-radius: 0.8em; background: var(--nb-surface-2); white-space: nowrap; }
+.fp-logo { flex: 0 0 1.1em; height: 1.1em; border-radius: 0.3em; background: var(--nb-surface-3); }
+.fp-menu { display: flex; gap: 0.8em; font-size: 0.8em; color: var(--nb-text-2); }
 .fp-menu i { font-style: normal; }
-.fp-menu i:nth-child(n+3) { color: var(--nb-pending); text-decoration: underline wavy rgba(245,165,36,0.6); text-underline-offset: 4px; }
-.fp-body { display: grid; gap: 8px; padding: 14px 4px; }
-.fp-body span { height: 10px; border-radius: 4px; background: var(--nb-surface-2); }
+.fp-menu i:nth-child(n+3) { color: var(--nb-pending); text-decoration: underline wavy rgba(245,165,36,0.6); text-underline-offset: 0.3em; }
+.fp-body { display: grid; gap: 0.55em; padding: 0.9em 0.3em; }
+.fp-body span { height: 0.65em; border-radius: 0.3em; background: var(--nb-surface-2); }
 .fp-body span.s { width: 60%; }
+.fp-edge { position: absolute; top: 0.6em; bottom: 0; right: 0.6em; width: 0; border-right: 1.5px dashed rgba(245,165,36,0.8); }
 
-.frag-key .frag-card { font-size: 0.78rem; line-height: 1.9; color: var(--nb-text-2); }
-.fk-line { white-space: nowrap; border-radius: 6px; padding: 0 4px; }
+.fk-card { font-size: 0.84em; line-height: 1.85; color: var(--nb-text-2); }
+.fk-card .frag-tag { font-family: var(--nb-font-body); font-size: 0.93em; }
+.fk-line { white-space: nowrap; overflow: hidden; text-overflow: clip; border-radius: 0.4em; padding: 0 0.35em; }
 .fk-line .c { color: var(--nb-text-hint); }
 .fk-line .k { color: var(--nb-lilac-400); }
 .fk-line .s { color: var(--nb-critical); }
@@ -264,16 +287,15 @@ const css = `
 @media (max-width: 1023px) {
   .pr { height: 280vh; }
   .pr-head { align-items: flex-start; padding-top: 96px; font-size: clamp(2.6rem, 12vw, 5rem); }
-  .frag { width: 44vw; max-width: 220px; }
-  .frag-card { padding: 12px; }
-  .frag figcaption { font-size: 0.78rem; }
-  .frag-button { left: 4%; top: 34%; }
-  .frag-link { right: 4%; top: 32%; }
-  .frag-phone { left: 6%; bottom: 4%; width: 34vw; }
-  .frag-phone .fp-phone { height: 160px; }
-  .frag-key { right: 4%; bottom: 6%; }
-  .frag-key .frag-card { font-size: clamp(0.6rem, 2.6vw, 0.72rem); line-height: 1.8; overflow: hidden; }
-  .fl-404 { font-size: 2.2rem; }
+  /* the tile steps back on phones, so the four cards take a 2 by 2 grid under the headline */
+  .pr-front { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto; align-content: center; gap: 3.5vh 12px;
+    padding: calc(120px + 2.9 * clamp(2.6rem, 12vw, 5rem)) var(--gutter) 3vh; }
+  .frag { width: 100%; align-self: start; justify-self: stretch; font-size: clamp(9px, min(2.6vw, 1.5vh), 13px); }
+  .frag-button { grid-area: 1 / 1; }
+  .frag-link { grid-area: 1 / 2; }
+  .frag-phone { grid-area: 2 / 1; }
+  .frag-key { grid-area: 2 / 2; }
+  .frag-card { padding: 1em; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fl-page { opacity: 1; }
